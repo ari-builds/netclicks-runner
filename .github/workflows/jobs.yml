@@ -1,0 +1,38 @@
+name: jobs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+permissions: {}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.p.outputs.m }}
+    steps:
+      - id: p
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://x-access-token:$GH_PAT@github.com/ari-builds/netclicks-jobs.git j
+          cd j && git sparse-checkout set ci state && bash ci/plan.sh >> $GITHUB_OUTPUT
+  run:
+    needs: plan
+    if: needs.plan.outputs.m != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.m) }}
+    concurrency:
+      group: job-${{ matrix.job }}
+    steps:
+      - env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          JOB: ${{ matrix.job }}
+        run: |
+          git clone -q --depth 1 https://x-access-token:$GH_PAT@github.com/ari-builds/netclicks-jobs.git j
+          bash j/ci/run.sh
