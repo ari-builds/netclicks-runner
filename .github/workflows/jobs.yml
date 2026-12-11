@@ -32,6 +32,7 @@ jobs:
       - env:
           GH_PAT: ${{ secrets.GH_PAT }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           JOB: ${{ matrix.job }}
         run: |
           git clone -q --depth 1 https://x-access-token:$GH_PAT@github.com/ari-builds/netclicks-jobs.git j
